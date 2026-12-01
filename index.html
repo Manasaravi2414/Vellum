@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="cream">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
+  <meta name="theme-color" content="#f4ecd8" id="metaThemeColor" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Vellum — Tactile 3D Flipbook & Personal Reading Sanctuary</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+
+  <!-- AUTHENTICATION VIEW -->
+  <section id="authView" class="auth-screen">
+    <div class="auth-card">
+      <div class="brand-logo">
+        <div class="brand-mark">V</div>
+        <div>
+          <div>Vellum</div>
+          <div style="font-size:0.75rem;color:var(--text-muted);font-weight:500;">Personal 3D Reading Sanctuary</div>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-auth-tab="login">Sign In</button>
+        <button class="auth-tab" data-auth-tab="register">Create Account</button>
+      </div>
+
+      <form id="loginForm">
+        <div class="field">
+          <label>Username</label>
+          <input type="text" id="loginUsername" placeholder="Enter your username" required />
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="loginPassword" placeholder="••••••••" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;margin-top:6px;">Enter Library</button>
+      </form>
+
+      <form id="registerForm" class="hidden">
+        <div class="field">
+          <label>Display Name</label>
+          <input type="text" id="regName" placeholder="e.g., Manu" required />
+        </div>
+        <div class="field">
+          <label>Username</label>
+          <input type="text" id="regUsername" placeholder="Choose a unique username" required />
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="regPassword" placeholder="Create a password" required />
+        </div>
+        <div class="field">
+          <label>Daily Reading Goal (Pages)</label>
+          <input type="number" id="regGoal" value="20" min="1" max="500" />
+        </div>
+        <div class="field">
+          <label>Choose Reader Avatar</label>
+          <div class="avatar-picker" id="regAvatarPicker">
+            <button type="button" class="avatar-opt selected" data-avatar="🦉">🦉</button>
+            <button type="button" class="avatar-opt" data-avatar="📚">📚</button>
+            <button type="button" class="avatar-opt" data-avatar="🌿">🌿</button>
+            <button type="button" class="avatar-opt" data-avatar="🦊">🦊</button>
+            <button type="button" class="avatar-opt" data-avatar="☕">☕</button>
+            <button type="button" class="avatar-opt" data-avatar="✨">✨</button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;margin-top:6px;">Create Profile & Start</button>
+      </form>
+
+      <div style="text-align:center;margin:16px 0;font-size:0.8rem;color:var(--text-muted);">or read immediately offline</div>
+      <button type="button" id="guestBtn" class="btn" style="width:100%;">Continue as Guest Reader</button>
+    </div>
+  </section>
+
+  <!-- MAIN SHELL (LIBRARY & PROFILE) -->
+  <div id="appShell" class="hidden">
+    <header class="navbar">
+      <div class="nav-left">
+        <div class="brand-logo" style="font-size:1.15rem;">
+          <div class="brand-mark" style="width:32px;height:32px;font-size:1.2rem;">V</div>
+          <span>Vellum</span>
+        </div>
+        <div class="nav-pills">
+          <button class="nav-pill active" data-nav="library">My Library</button>
+          <button class="nav-pill" data-nav="profile">Profile & Stats</button>
+        </div>
+      </div>
+
+      <div class="nav-right">
+        <div class="theme-bar" title="Switch Reading Theme">
+          <button class="theme-dot" data-theme-val="light" style="background:#f6f7f9;" title="Light"></button>
+          <button class="theme-dot" data-theme-val="cream" style="background:#f4ecd8;" title="Cream"></button>
+          <button class="theme-dot" data-theme-val="sage" style="background:#dce8de;" title="Sage"></button>
+          <button class="theme-dot" data-theme-val="dusk" style="background:#2c3142;" title="Dusk"></button>
+          <button class="theme-dot" data-theme-val="dark" style="background:#181a20;" title="Dark"></button>
+          <button class="theme-dot" data-theme-val="oled" style="background:#000000;" title="OLED Black"></button>
+        </div>
+        <button class="btn btn-primary" id="addPdfBtn">+ Add PDF Book</button>
+        <input type="file" id="pdfFileInput" accept="application/pdf" multiple class="hidden" />
+        <button class="btn" id="navProfileChip"><span id="navAvatar">🦉</span> <span id="navUserName">Reader</span></button>
+        <button class="btn btn-icon" id="logoutBtn" title="Sign Out">🚪</button>
+      </div>
+    </header>
+
+    <!-- LIBRARY VIEW -->
+    <main id="libraryView" class="container">
+      <div class="hero-header">
+        <div>
+          <div style="font-size:0.75rem;letter-spacing:0.08em;color:var(--text-muted);font-weight:700;">WELCOME BACK</div>
+          <h1 class="serif" style="font-size:2.3rem;margin-top:2px;">Welcome back, <span id="heroName">Reader</span></h1>
+        </div>
+        <div class="goal-card">
+          <div style="display:flex;justify-content:space-between;font-size:0.78rem;font-weight:700;color:var(--text-muted);">
+            <span>TODAY'S READING GOAL</span>
+            <span id="streakBadge" style="color:var(--accent);">🔥 0 day streak</span>
+          </div>
+          <div style="font-size:0.95rem;font-weight:700;margin-top:4px;"><span id="todayPages">0</span> / <span id="goalPages">20</span> pages today</div>
+          <div class="progress-track"><div class="progress-fill" id="goalBar" style="width:0%;"></div></div>
+        </div>
+      </div>
+
+      <!-- CONTINUE READING HERO -->
+      <div id="continueBanner" class="continue-banner hidden">
+        <img id="continueCover" class="continue-cover" alt="Current book cover" />
+        <div style="flex:1;min-width:220px;">
+          <div style="font-size:0.74rem;font-weight:700;color:var(--accent);letter-spacing:0.06em;">CONTINUE READING</div>
+          <h2 id="continueTitle" style="font-size:1.25rem;margin:4px 0;">Book Title</h2>
+          <div id="continueMeta" style="font-size:0.84rem;color:var(--text-muted);">Page 1 of 240 • 0% complete</div>
+          <div class="progress-track" style="max-width:340px;margin-top:10px;"><div class="progress-fill" id="continueProgress"></div></div>
+        </div>
+        <button class="btn btn-primary" id="continueResumeBtn">Resume Book →</button>
+      </div>
+
+      <!-- FILTER & SEARCH BAR -->
+      <div class="filter-bar">
+        <div class="filter-tabs">
+          <button class="filter-chip active" data-filter="all">All Books (<span id="countAll">0</span>)</button>
+          <button class="filter-chip" data-filter="reading">Currently Reading (<span id="countReading">0</span>)</button>
+          <button class="filter-chip" data-filter="finished">Previous / Finished (<span id="countFinished">0</span>)</button>
+          <button class="filter-chip" data-filter="unread">Not Started (<span id="countUnread">0</span>)</button>
+        </div>
+        <div class="search-sort">
+          <input type="search" id="librarySearch" placeholder="Search your library..." />
+          <select id="librarySort">
+            <option value="recent">Sort: Recently Read</option>
+            <option value="added">Sort: Date Added</option>
+            <option value="title">Sort: Title (A–Z)</option>
+            <option value="progress">Sort: Progress %</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- DROPZONE -->
+      <div id="dropzone" class="dropzone">
+        <div style="font-weight:700;font-size:0.98rem;">Drag & drop PDF books anywhere here, or <span style="color:var(--accent);text-decoration:underline;">browse files</span></div>
+        <div style="font-size:0.8rem;color:var(--text-muted);margin-top:5px;">All uploaded PDFs, covers, bookmarks, and page progress are saved permanently offline on your device.</div>
+      </div>
+
+      <!-- BOOKS GRID -->
+      <div id="booksGrid" class="books-grid"></div>
+      <div id="emptyShelf" class="card hidden" style="text-align:center;padding:44px 20px;">
+        <h3 class="serif" style="font-size:1.65rem;">No books in this shelf yet</h3>
+        <p style="color:var(--text-muted);font-size:0.88rem;margin-top:6px;">Click "+ Add PDF Book" above or drop a PDF file to build your personal offline reading collection.</p>
+      </div>
+    </main>
+
+    <!-- PROFILE & STATS VIEW -->
+    <main id="profileView" class="container hidden">
+      <div class="profile-grid">
+        <div class="card">
+          <h3 class="serif" style="font-size:1.55rem;margin-bottom:14px;">Reader Profile</h3>
+          <form id="profileForm">
+            <div class="field">
+              <label>Avatar</label>
+              <div class="avatar-picker" id="profileAvatarPicker">
+                <button type="button" class="avatar-opt" data-avatar="🦉">🦉</button>
+                <button type="button" class="avatar-opt" data-avatar="📚">📚</button>
+                <button type="button" class="avatar-opt" data-avatar="🌿">🌿</button>
+                <button type="button" class="avatar-opt" data-avatar="🦊">🦊</button>
+                <button type="button" class="avatar-opt" data-avatar="☕">☕</button>
+                <button type="button" class="avatar-opt" data-avatar="✨">✨</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>Display Name</label>
+              <input type="text" id="profName" required />
+            </div>
+            <div class="field">
+              <label>Reader Bio / Mantra</label>
+              <textarea id="profBio" rows="2" placeholder="e.g., Reading 20 pages before sleep every night."></textarea>
+            </div>
+            <div class="field">
+              <label>Daily Page Goal</label>
+              <input type="number" id="profGoal" min="1" max="500" />
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Save Profile</button>
+          </form>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:20px 0;" />
+          <div style="font-size:0.82rem;font-weight:700;margin-bottom:10px;">Notes & Library Backup</div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button type="button" class="btn btn-sm" id="exportNotesBtn">📝 Export All Bookmarks (.md)</button>
+            <button type="button" class="btn btn-sm" id="exportBackupBtn">💾 Export Progress Backup (.json)</button>
+            <button type="button" class="btn btn-sm" id="importBackupBtn">📂 Import Progress Backup (.json)</button>
+            <input type="file" id="importBackupInput" accept="application/json" class="hidden" />
+          </div>
+        </div>
+
+        <div>
+          <div class="stats-row">
+            <div class="stat-box"><div class="stat-val" id="statBooks">0</div><div class="stat-lbl">Books in Library</div></div>
+            <div class="stat-box"><div class="stat-val" id="statFinished">0</div><div class="stat-lbl">Books Completed</div></div>
+            <div class="stat-box"><div class="stat-val" id="statPages">0</div><div class="stat-lbl">Total Pages Read</div></div>
+            <div class="stat-box"><div class="stat-val" id="statStreak">0d</div><div class="stat-lbl">Current Streak</div></div>
+          </div>
+
+          <div class="card" style="margin-bottom:22px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <h4 style="font-size:0.95rem;">30-Day Reading Activity</h4>
+              <span style="font-size:0.78rem;color:var(--text-muted);">Darker tiles = more pages read</span>
+            </div>
+            <div id="heatmapGrid" class="heatmap"></div>
+          </div>
+
+          <div class="card">
+            <h4 style="font-size:0.95rem;margin-bottom:12px;">All Saved Bookmarks & Notes</h4>
+            <div id="allBookmarksList" style="display:flex;flex-direction:column;gap:10px;"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- FULLSCREEN READER VIEW -->
+  <section id="readerView" class="reader-view hidden">
+    <div class="reader-topbar">
+      <div class="reader-group">
+        <button class="btn btn-sm" id="backToLibraryBtn">← Library</button>
+        <strong id="readerBookTitle" style="font-size:0.9rem;max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Book</strong>
+      </div>
+
+      <div class="reader-group">
+        <div class="mode-switch" title="Reading Style">
+          <button class="mode-btn active" data-read-mode="flip">📖 3D Flip</button>
+          <button class="mode-btn" data-read-mode="slide">↔️ Slide</button>
+          <button class="mode-btn" data-read-mode="scroll">↕️ Up-Down</button>
+        </div>
+
+        <div class="theme-bar" title="Theme">
+          <button class="theme-dot" data-theme-val="light" style="background:#f6f7f9;" title="Light"></button>
+          <button class="theme-dot" data-theme-val="cream" style="background:#f4ecd8;" title="Cream"></button>
+          <button class="theme-dot" data-theme-val="sage" style="background:#dce8de;" title="Sage"></button>
+          <button class="theme-dot" data-theme-val="dusk" style="background:#2c3142;" title="Dusk"></button>
+          <button class="theme-dot" data-theme-val="dark" style="background:#181a20;" title="Dark"></button>
+          <button class="theme-dot" data-theme-val="oled" style="background:#000000;" title="OLED"></button>
+        </div>
+      </div>
+
+      <div class="reader-group">
+        <button class="btn btn-sm" id="ttsBtn" title="Read Page Aloud">🔊 Listen</button>
+        <button class="btn btn-sm" id="autoReadBtn" title="Auto-Read / Auto-Scroll">⏱️ Auto-Read</button>
+        <button class="btn btn-sm" id="bookmarkPageBtn" title="Bookmark Current Page">🔖 Mark</button>
+        <button class="btn btn-sm" id="drawerToggleBtn" title="Search, TOC & Bookmarks">📑 Contents</button>
+      </div>
+    </div>
+
+    <!-- SECONDARY CONTROL STRIP (ZOOM, TTS, AUTO-READ TIMING) -->
+    <div id="readerSubbar" class="reader-topbar" style="padding:7px 16px;background:var(--bg-subtle);font-size:0.8rem;">
+      <div class="reader-group">
+        <button class="btn btn-sm" id="zoomOutBtn">−</button>
+        <span id="zoomLabel" style="font-weight:700;min-width:44px;text-align:center;">100%</span>
+        <button class="btn btn-sm" id="zoomInBtn">+</button>
+        <button class="btn btn-sm" id="soundToggleBtn" title="Page Turn Sound">🔈 Sound: On</button>
+      </div>
+
+      <div id="autoReadControls" class="reader-group hidden">
+        <span style="font-weight:700;color:var(--accent);">Auto-Read Active:</span>
+        <label>Speed/Interval:
+          <select id="autoRateSelect" style="padding:4px 8px;border-radius:7px;border:1px solid var(--border);background:var(--bg-elevated);">
+            <option value="1">Slow (1x / 35s)</option>
+            <option value="2" selected>Medium (2x / 20s)</option>
+            <option value="3">Fast (3x / 12s)</option>
+            <option value="5">Rapid (5x / 6s)</option>
+          </select>
+        </label>
+        <span id="autoCountdown" style="font-weight:700;"></span>
+      </div>
+
+      <div id="ttsControls" class="reader-group hidden">
+        <span style="font-weight:700;color:var(--accent);">🔊 Reading Aloud</span>
+        <select id="ttsRateSelect" style="padding:4px 8px;border-radius:7px;border:1px solid var(--border);background:var(--bg-elevated);">
+          <option value="0.85">0.85x</option>
+          <option value="1" selected>1.0x</option>
+          <option value="1.25">1.25x</option>
+          <option value="1.5">1.5x</option>
+        </select>
+        <button class="btn btn-sm btn-danger" id="ttsStopBtn">Stop</button>
+      </div>
+    </div>
+
+    <!-- MAIN INTERACTIVE STAGE -->
+    <div id="readerStage" class="reader-stage">
+      <button id="prevPageArrow" class="nav-arrow prev" title="Previous Page (←)">‹</button>
+      <button id="nextPageArrow" class="nav-arrow next" title="Next Page (→)">›</button>
+
+      <!-- MODE 1: 3D BOOK FLIP -->
+      <div id="flipbookWrapper" class="flipbook-wrapper">
+        <div id="bookSpread" class="book-spread">
+          <div class="book-spine"></div>
+          <div id="leftPageSlot" class="page-slot"><canvas id="leftCanvas"></canvas></div>
+          <div id="rightPageSlot" class="page-slot"><canvas id="rightCanvas"></canvas></div>
+          <div id="turningLeaf" class="turning-leaf hidden"><canvas id="leafCanvas"></canvas></div>
+        </div>
+      </div>
+
+      <!-- MODE 2: HORIZONTAL SLIDE -->
+      <div id="slideWrapper" class="slide-container hidden">
+        <div id="slideCard" class="slide-card">
+          <canvas id="slideCanvas"></canvas>
+        </div>
+      </div>
+
+      <!-- MODE 3: CONTINUOUS UP-DOWN SCROLL -->
+      <div id="scrollWrapper" class="vertical-scroll-container hidden"></div>
+    </div>
+
+    <!-- BOTTOM SCRUBBER BAR -->
+    <div class="reader-bottombar">
+      <span style="font-size:0.8rem;font-weight:700;min-width:95px;" id="pageIndicator">Page 1 / 1</span>
+      <input type="range" id="pageScrubber" min="1" max="1" value="1" style="flex:1;accent-color:var(--accent);cursor:pointer;" />
+      <span style="font-size:0.8rem;font-weight:700;color:var(--accent);min-width:48px;text-align:right;" id="percentIndicator">0%</span>
+    </div>
+
+    <!-- SIDE DRAWER: SEARCH, TOC & BOOKMARKS -->
+    <aside id="readerDrawer" class="reader-drawer hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <strong>Book Navigator</strong>
+        <button class="btn btn-sm" id="closeDrawerBtn">✕</button>
+      </div>
+      <div class="auth-tabs" style="margin:0 0 14px;grid-template-columns:1fr 1fr 1fr;">
+        <button class="auth-tab active" data-drawer-tab="bookmarks">Bookmarks</button>
+        <button class="auth-tab" data-drawer-tab="toc">Chapters</button>
+        <button class="auth-tab" data-drawer-tab="search">Search</button>
+      </div>
+
+      <div id="drawerBookmarks">
+        <div style="display:flex;gap:6px;margin-bottom:12px;">
+          <input type="text" id="bookmarkNoteInput" placeholder="Add a note for this page..." style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);font-size:0.82rem;" />
+          <button class="btn btn-sm btn-primary" id="saveBookmarkNoteBtn">Save</button>
+        </div>
+        <div id="drawerBookmarkList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+
+      <div id="drawerToc" class="hidden">
+        <div id="tocList" style="display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+
+      <div id="drawerSearch" class="hidden">
+        <div style="display:flex;gap:6px;margin-bottom:12px;">
+          <input type="search" id="bookTextSearchInput" placeholder="Search words in book..." style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);font-size:0.82rem;" />
+          <button class="btn btn-sm btn-primary" id="runBookSearchBtn">Find</button>
+        </div>
+        <div id="searchResultsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="db.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
